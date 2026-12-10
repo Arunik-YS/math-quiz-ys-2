@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>연산 실력 쑥쑥! 곱셈, 나눗셈, 분수</title>
+  
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      padding: 12px;
+      overflow: hidden;
+      background-color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: fixed;
+      top: 0;
+      left: 0;
+    }
+
+    /* 우측 최상단 전체화면 버튼 */
+    .top-right-btn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 9999;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 20px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #334155;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+    .top-right-btn.active {
+      background: #ef4444;
+      color: white;
+      border-color: #ef4444;
+    }
+
+    /* 카드 레이아웃 */
+    .card {
+      background: white;
+      padding: 20px;
+      border-radius: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 420px;
+      max-height: 96vh;
+      text-align: center;
+      transition: max-width 0.3s ease;
+      overflow-y: auto;
+    }
+    
+    .card.wide-layout {
+      max-width: 960px;
+      height: 92vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      color: #334155;
+      margin-top: 0;
+      margin-bottom: 16px;
+    }
+    .name-input-group input {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.1rem;
+      text-align: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      outline: none;
+      margin-bottom: 16px;
+    }
+    .start-btn {
+      width: 100%;
+      padding: 14px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: white;
+      background-color: #3b82f6;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* 반분할 레이아웃 */
+    .split-container {
+      display: flex;
+      gap: 16px;
+      text-align: left;
+      height: 100%;
+    }
+    .quiz-left-panel {
+      flex: 1;
+      min-width: 280px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .quiz-right-panel {
+      flex: 1.1;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 18px;
+      padding: 12px;
+    }
+
+    .memo-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .memo-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #475569;
+    }
+    .memo-tools {
+      display: flex;
+      gap: 6px;
+    }
+    .tool-btn {
+      background: white;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      cursor: pointer;
+    }
+    .tool-btn.active {
+      background-color: #3b82f6;
+      color: white;
+      border-color: #3b82f6;
+    }
+
+    .canvas-wrapper {
+      flex: 1;
+      position: relative;
+      background: white;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      overflow: hidden;
+    }
+    #memo-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .stats-bar {
+      display: flex;
+      justify-content: space-around;
+      background: #f1f5f9;
+      padding: 10px 6px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      border: 1px solid #e2e8f0;
+    }
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .stat-label {
+      font-size: 0.72rem;
+      color: #64748b;
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+    .stat-value {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+    .stat-value.wrong { color: #ef4444; }
+    .stat-value.correct { color: #3b82f6; }
+
+    .notice-msg {
+      min-height: 18px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ef4444;
+      margin-bottom: 4px;
+    }
+
+    .problem-box {
+      font-size: 2rem;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 4px 0 12px 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      min-height: 64px;
+    }
+
+    /* 분수 표시용 스타일 */
+    .frac-display {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 1.8rem;
+      font-weight: 800;
+    }
+    .frac-whole {
+      font-size: 2.2rem;
+      line-height: 1;
+    }
+    .frac-part {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      line-height: 1.1;
+    }
+    .frac-num {
+      padding: 0 6px;
+      border-bottom: 3px solid #0f172a;
+    }
+    .frac-den {
+      padding: 2px 6px 0 6px;
+    }
+    .frac-guide {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #3b82f6;
+      background: #eff6ff;
+      padding: 4px 10px;
+      border-radius: 10px;
+    }
+
+    .inputs-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      min-height: 60px;
+    }
+    .input-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .input-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #64748b;
+      margin-bottom: 4px;
+    }
+    .square-box {
+      width: 80px;
+      height: 50px;
+      border: 3px solid #cbd5e1;
+      border-radius: 12px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #1e293b;
+      background-color: #f8fafc;
+      cursor: pointer;
+    }
+    .square-box.small {
+      width: 68px;
+      height: 42px;
+      font-size: 1.3rem;
+    }
+    .square-box.active {
+      border-color: #3b82f6;
+      background-color: #eff6ff;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+    }
+
+    /* 분수 입력 영역 스타일 */
+    .frac-input-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .frac-input-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .frac-input-bar {
+      width: 76px;
+      height: 3px;
+      background-color: #334155;
+      border-radius: 2px;
+    }
+
+    @keyframes blinkRed {
+      0%, 100% { background-color: #f8fafc; border-color: #cbd5e1; color: #1e293b; }
+      25%, 75% { background-color: #fee2e2; border-color: #ef4444; color: #dc2626; }
+    }
+    .square-box.blink-error {
+      animation: blinkRed 0.6s ease-in-out;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .key-btn {
+      background: #ffffff;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px 0;
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .key-btn:active { background-color: #e2e8f0; }
+    .key-btn.action { background-color: #f1f5f9; color: #475569; font-size: 1rem; }
+    .key-btn.submit { background-color: #3b82f6; color: white; border: none; font-size: 1.1rem; }
+
+    /* 커스텀 승급 모달 팝업 스타일 */
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100vw; height: 100vh;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(4px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10000;
+    }
+    .modal-card {
+      background: white;
+      padding: 28px 24px;
+      border-radius: 24px;
+      width: 90%;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+      animation: modalUp 0.3s ease-out;
+    }
+    @keyframes modalUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-icon { font-size: 3rem; margin-bottom: 8px; }
+    .modal-card h2 { margin: 0 0 8px 0; font-size: 1.3rem; color: #0f172a; }
+    .modal-card p { font-size: 0.95rem; color: #64748b; margin-bottom: 20px; line-height: 1.4; white-space: pre-line; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- 전체화면 버튼 -->
+  <button id="fullscreen-btn" class="top-right-btn" onclick="toggleFullscreen()">
+    <span id="fs-icon">📺</span> <span id="fs-text">전체화면</span>
+  </button>
+
+  <!-- 커스텀 단계 통과 팝업 -->
+  <div id="stage-modal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-icon" id="modal-icon">🎉</div>
+      <h2 id="modal-title">단계 통과!</h2>
+      <p id="modal-msg">다음 단계로 이동합니다.</p>
+      <button class="start-btn" onclick="closeStageModal()">다음 문제 풀기</button>
+    </div>
+  </div>
+
+  <div class="card" id="main-card">
+    
+    <!-- 1. 이름 입력 화면 -->
+    <div id="name-screen">
+      <h1>연산 실력 쑥쑥! 퀴즈</h1>
+      <p style="color: #64748b; margin-bottom: 16px; font-size: 0.92rem; line-height: 1.5;">
+        이름을 적고 시작하세요.<br>
+        <strong>[곱셈 10개 ➔ 나눗셈 10개 ➔ 분수 10개 ➔ 혼합]</strong> 순서
+      </p>
+      
+      <div class="name-input-group">
+        <input type="text" id="student-name-input" placeholder="예: 김반곡" maxlength="15" autocomplete="off">
+        <button class="start-btn" onclick="startQuiz()">도전 시작하기</button>
+      </div>
+    </div>
+
+    <!-- 2. 퀴즈 화면 -->
+    <div class="hidden" id="quiz-screen" style="height: 100%;">
+      <div class="split-container">
+        
+        <!-- 왼쪽: 퀴즈 영역 -->
+        <div class="quiz-left-panel">
+          <div style="font-size: 0.85rem; color: #64748b; font-weight: bold; margin-bottom: 6px;" id="display-student-info"></div>
+
+          <div class="stats-bar">
+            <div class="stat-item">
+              <span class="stat-label">맞힌 문제</span>
+              <span class="stat-value correct" id="solved-count">0개</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">틀린 횟수</span>
+              <span class="stat-value wrong" id="wrong-count">0회</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">평균 소요 시간</span>
+              <span class="stat-value" id="avg-time">0.0초</span>
+            </div>
+          </div>
+
+          <div class="notice-msg" id="notice-msg"></div>
+          <div class="problem-box" id="problem-text"></div>
+          <div class="inputs-container" id="inputs-container"></div>
+
+          <div class="keypad">
+            <button class="key-btn" onclick="pressKey('1')">1</button>
+            <button class="key-btn" onclick="pressKey('2')">2</button>
+            <button class="key-btn" onclick="pressKey('3')">3</button>
+            <button class="key-btn" onclick="pressKey('4')">4</button>
+            <button class="key-btn" onclick="pressKey('5')">5</button>
+            <button class="key-btn" onclick="pressKey('6')">6</button>
+            <button class="key-btn" onclick="pressKey('7')">7</button>
+            <button class="key-btn" onclick="pressKey('8')">8</button>
+            <button class="key-btn" onclick="pressKey('9')">9</button>
+            <button class="key-btn action" onclick="pressKey('delete')">⌫</button>
+            <button class="key-btn" onclick="pressKey('0')">0</button>
+            <button class="key-btn submit" onclick="checkAnswer()">확인</button>
+          </div>
+        </div>
+
+        <!-- 오른쪽: 메모장 영역 -->
+        <div class="quiz-right-panel">
+          <div class="memo-header">
+            <div class="memo-title">📝 풀이 연습장</div>
+            <div class="memo-tools">
+              <button type="button" class="tool-btn active" id="pen-btn" onclick="setTool('pen')">✏️ 펜</button>
+              <button type="button" class="tool-btn" id="eraser-btn" onclick="setTool('eraser')">🧹 지우개</button>
+              <button type="button" class="tool-btn" onclick="clearCanvas()">🗑️ 삭제</button>
+            </div>
+          </div>
+          <div class="canvas-wrapper" id="canvas-container">
+            <canvas id="memo-canvas"></canvas>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const MULTI_PASS_THRESHOLD = 10;
+    const DIV_PASS_THRESHOLD = 10;
+    const FRAC_PASS_THRESHOLD = 10;
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAkeZtBoYd-3zNcj7KG-98twjXTcAnkOVY",
+      authDomain: "math-quiz-ys.firebaseapp.com",
+      databaseURL: "https://math-quiz-ys-default-rtdb.firebaseio.com",
+      projectId: "math-quiz-ys",
+      storageBucket: "math-quiz-ys.firebasestorage.app",
+      messagingSenderId: "403911938388",
+      appId: "1:403911938388:web:b0383e38e8ec02aedff8c1"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    let studentName = '';
+    let selectedMode = 'multi';
+    let stageSolvedCount = 0;
+    let studentKey = '';
+    let totalSolvedCount = 0;
+    let wrongCount = 0;
+    let startTime = 0;
+    let isChecking = false;
+
+    let currentProblem = {};
+    let activeBoxId = 'box-ans';
+    let inputValues = { ans: '', q: '', r: '', w: '', num: '', den: '' };
+
+    let studentRefListener = null;
+    let hasCreatedRecord = false;
+    let displayTimer = null;
+    
+    // 쓰기 지연(Throttling)을 위한 상태 변수
+    let pendingUpdate = false;
+
+    /* ---------------- 2초 주기 전송(Throttling) 로직 ---------------- */
+    setInterval(() => {
+      if (pendingUpdate && studentKey) {
+        const elapsedSeconds = (Date.now() - startTime) / 1000;
+        const avgTime = totalSolvedCount > 0 ? (elapsedSeconds / totalSolvedCount).toFixed(1) : "0.0";
+
+        database.ref('students/' + studentKey).update({
+          mode: selectedMode,
+          solvedCount: totalSolvedCount,
+          wrongCount: wrongCount,
+          avgTime: parseFloat(avgTime),
+          lastActive: Date.now()
+        });
+        
+        pendingUpdate = false;
+      }
+    }, 2000);
+
+    /* ---------------- localStorage 기반 세션 복구 ---------------- */
+    window.addEventListener('DOMContentLoaded', () => {
+      const savedKey = localStorage.getItem('studentKey');
+      const savedName = localStorage.getItem('studentName');
+      const savedMode = localStorage.getItem('selectedMode');
+      const savedTotal = localStorage.getItem('totalSolvedCount');
+      const savedStage = localStorage.getItem('stageSolvedCount');
+      const savedWrong = localStorage.getItem('wrongCount');
+      const savedStartTime = localStorage.getItem('startTime');
+
+      if (savedKey && savedName) {
+        studentKey = savedKey;
+        studentName = savedName;
+        selectedMode = savedMode || 'multi';
+        totalSolvedCount = parseInt(savedTotal || '0', 10);
+        stageSolvedCount = parseInt(savedStage || '0', 10);
+        wrongCount = parseInt(savedWrong || '0', 10);
+        startTime = parseInt(savedStartTime || Date.now().toString(), 10);
+
+        hasCreatedRecord = true;
+
+        document.getElementById('display-student-info').textContent = `👤 ${studentName} (${getModeText(selectedMode)})`;
+        document.getElementById('name-screen').classList.add('hidden');
+        document.getElementById('quiz-screen').classList.remove('hidden');
+        document.getElementById('main-card').classList.add('wide-layout');
+
+        setTimeout(initCanvas, 100);
+        if (displayTimer) clearInterval(displayTimer);
+        displayTimer = setInterval(updateLocalDisplay, 1000);
+        listenToTeacherDelete(); 
+        generateProblem();
+      }
+    });
+
+    function saveSessionData() {
+      localStorage.setItem('studentKey', studentKey);
+      localStorage.setItem('studentName', studentName);
+      localStorage.setItem('selectedMode', selectedMode);
+      localStorage.setItem('totalSolvedCount', totalSolvedCount);
+      localStorage.setItem('stageSolvedCount', stageSolvedCount);
+      localStorage.setItem('wrongCount', wrongCount);
+      localStorage.setItem('startTime', startTime);
+    }
+
+    /* ---------------- 교사 삭제 감지 연동 ---------------- */
+    function listenToTeacherDelete() {
+      if (!studentKey) return;
+      if (studentRefListener) {
+        database.ref('students/' + studentKey).off('value', studentRefListener);
+      }
+
+      studentRefListener = database.ref('students/' + studentKey).on('value', (snapshot) => {
+        if (hasCreatedRecord && !snapshot.exists()) {
+          handleResetByTeacher();
+        } else if (snapshot.exists()) {
+          hasCreatedRecord = true;
+        }
+      });
+    }
+
+    function handleResetByTeacher() {
+      if (studentKey && studentRefListener) {
+        database.ref('students/' + studentKey).off('value', studentRefListener);
+        studentRefListener = null;
+      }
+      if (displayTimer) {
+        clearInterval(displayTimer);
+        displayTimer = null;
+      }
+
+      localStorage.clear(); 
+      hasCreatedRecord = false;
+      studentKey = '';
+      studentName = '';
+      selectedMode = 'multi';
+      totalSolvedCount = 0;
+      stageSolvedCount = 0;
+      wrongCount = 0;
+
+      alert('교사 페이지에서 기록이 삭제되어 새로 시작합니다.');
+
+      document.getElementById('main-card').classList.remove('wide-layout');
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('name-screen').classList.remove('hidden');
+      document.getElementById('student-name-input').value = '';
+    }
+
+    /* ---------------- 전체화면 처리 ---------------- */
+    function toggleFullscreen() {
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        const docEl = document.documentElement;
+        if (docEl.requestFullscreen) docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) docEl.webkitRequestFullscreen();
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenBtn);
+    document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+
+    function updateFullscreenBtn() {
+      const btn = document.getElementById('fullscreen-btn');
+      const text = document.getElementById('fs-text');
+      const icon = document.getElementById('fs-icon');
+
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        text.textContent = '화면 나가기';
+        icon.textContent = '❌';
+        btn.classList.add('active');
+      } else {
+        text.textContent = '전체화면';
+        icon.textContent = '📺';
+        btn.classList.remove('active');
+      }
+      setTimeout(resizeCanvas, 100);
+    }
+
+    /* ---------------- 메모장 캔버스 로직 ---------------- */
+    let canvas, ctx;
+    let isDrawing = false;
+    let currentTool = 'pen';
+
+    function initCanvas() {
+      canvas = document.getElementById('memo-canvas');
+      ctx = canvas.getContext('2d');
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      canvas.addEventListener('mousedown', startDrawing);
+      canvas.addEventListener('mousemove', draw);
+      canvas.addEventListener('mouseup', stopDrawing);
+      canvas.addEventListener('mouseleave', stopDrawing);
+
+      canvas.addEventListener('touchstart', handleTouchStart, { passive: false });
+      canvas.addEventListener('touchmove', handleTouchMove, { passive: false });
+      canvas.addEventListener('touchend', stopDrawing);
+    }
+
+    function resizeCanvas() {
+      if (!canvas) return;
+      const container = document.getElementById('canvas-container');
+      const rect = container.getBoundingClientRect();
+
+      const tempImage = ctx ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null;
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      if (tempImage) ctx.putImageData(tempImage, 0, 0);
+
+      updateCanvasStyle();
+    }
+
+    function updateCanvasStyle() {
+      if (!ctx) return;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (currentTool === 'pen') {
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 3;
+      } else {
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 22;
+      }
+    }
+
+    function setTool(tool) {
+      currentTool = tool;
+      document.getElementById('pen-btn').classList.toggle('active', tool === 'pen');
+      document.getElementById('eraser-btn').classList.toggle('active', tool === 'eraser');
+      updateCanvasStyle();
+    }
+
+    function getPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      let clientX = e.clientX;
+      let clientY = e.clientY;
+
+      if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      }
+
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function startDrawing(e) {
+      isDrawing = true;
+      const pos = getPos(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function draw(e) {
+      if (!isDrawing) return;
+      const pos = getPos(e);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function stopDrawing() {
+      isDrawing = false;
+    }
+
+    function handleTouchStart(e) {
+      e.preventDefault();
+      startDrawing(e);
+    }
+
+    function handleTouchMove(e) {
+      e.preventDefault();
+      draw(e);
+    }
+
+    function clearCanvas() {
+      if (!ctx || !canvas) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    /* ---------------- 커스텀 모달 팝업 ---------------- */
+    function showStageModal(title, msg) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-msg').textContent = msg;
+      document.getElementById('stage-modal').classList.remove('hidden');
+    }
+
+    function closeStageModal() {
+      document.getElementById('stage-modal').classList.add('hidden');
+      generateProblem();
+    }
+
+    /* ---------------- 퀴즈 메인 로직 ---------------- */
+    function getModeText(mode) {
+      if (mode === 'multi') return '✖️ 곱셈 단계';
+      if (mode === 'div') return '➗ 나눗셈 단계';
+      if (mode === 'frac') return '🔢 분수 변환 단계';
+      return '🔀 무한의 문제 단계';
+    }
+
+    function startQuiz() {
+      const nameInput = document.getElementById('student-name-input');
+      const inputVal = nameInput.value.trim();
+      
+      if (!inputVal) {
+        alert('이름을 입력해 주세요!');
+        return;
+      }
+
+      nameInput.blur();
+      studentName = inputVal;
+      
+      studentKey = database.ref('students').push().key; 
+      startTime = Date.now();
+
+      saveSessionData();
+      toggleFullscreen();
+
+      document.getElementById('display-student-info').textContent = `👤 ${studentName} (${getModeText(selectedMode)})`;
+      document.getElementById('name-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      document.getElementById('main-card').classList.add('wide-layout');
+
+      setTimeout(initCanvas, 100);
+
+      database.ref('students/' + studentKey).set({
+        name: studentName,
+        mode: selectedMode,
+        solvedCount: totalSolvedCount,
+        wrongCount: wrongCount,
+        avgTime: 0,
+        lastActive: Date.now()
+      }).then(() => {
+        hasCreatedRecord = true;
+        listenToTeacherDelete();
+      });
+
+      if (displayTimer) clearInterval(displayTimer);
+      displayTimer = setInterval(updateLocalDisplay, 1000);
+      generateProblem();
+    }
+
+    function sendDataToFirebase() {
+      if (!studentKey) return Promise.resolve();
+      pendingUpdate = true;
+      return Promise.resolve();
+    }
+
+    function updateLocalDisplay() {
+      document.getElementById('solved-count').textContent = `${totalSolvedCount}개`;
+      document.getElementById('wrong-count').textContent = `${wrongCount}회`;
+
+      const elapsedSeconds = (Date.now() - startTime) / 1000;
+      const avg = totalSolvedCount > 0 ? (elapsedSeconds / totalSolvedCount).toFixed(1) : "0.0";
+      document.getElementById('avg-time').textContent = `${avg}초`;
+    }
+
+    function showNotice(msg) {
+      const noticeEl = document.getElementById('notice-msg');
+      noticeEl.textContent = msg;
+      setTimeout(() => {
+        if (noticeEl.textContent === msg) noticeEl.textContent = '';
+      }, 2000);
+    }
+
+    function generateProblem() {
+      inputValues = { ans: '', q: '', r: '', w: '', num: '', den: '' };
+
+      let problemType = selectedMode;
+      if (selectedMode === 'mix') {
+        const types = ['multi', 'div', 'frac'];
+        problemType = types[Math.floor(Math.random() * types.length)];
+      }
+
+      if (problemType === 'multi') {
+        // (두 자리 수) × (한 자리 수)
+        const num1 = Math.floor(Math.random() * 90) + 10; // 10 ~ 99
+        const num2 = Math.floor(Math.random() * 8) + 2;   // 2 ~ 9
+        currentProblem = { type: 'multi', ans: num1 * num2, text: `${num1} × ${num2}` };
+        activeBoxId = 'box-ans';
+      } else if (problemType === 'div') {
+        // 기존 나눗셈: (2~3자리 수) ÷ (2~9)
+        const divisor = Math.floor(Math.random() * 8) + 2;
+        const isThreeDigits = Math.random() < 0.5;
+        const dividend = isThreeDigits 
+          ? Math.floor(Math.random() * 900) + 100 
+          : Math.floor(Math.random() * 90) + 10;
+
+        currentProblem = {
+          type: 'div',
+          q: Math.floor(dividend / divisor),
+          r: dividend % divisor,
+          text: `${dividend} ÷ ${divisor}`
+        };
+        activeBoxId = 'box-q';
+      } else {
+        // 분수의 변환 (가분수 -> 대분수 / 대분수 -> 가분수)
+        const den = Math.floor(Math.random() * 8) + 2;      // 분모: 2 ~ 9
+        const w = Math.floor(Math.random() * 9) + 1;        // 자연수: 1 ~ 9
+        const num = Math.floor(Math.random() * (den - 1)) + 1; // 진분수 분자: 1 ~ (분모-1)
+        const impNum = w * den + num;                       // 가분수 분자
+
+        const isImpToMix = Math.random() < 0.5;
+
+        if (isImpToMix) {
+          currentProblem = {
+            type: 'frac',
+            subType: 'impToMix',
+            qNum: impNum,
+            qDen: den,
+            ansW: w,
+            ansNum: num,
+            ansDen: den
+          };
+          activeBoxId = 'box-w'; // 대분수: 자연수 먼저
+        } else {
+          currentProblem = {
+            type: 'frac',
+            subType: 'mixToImp',
+            qW: w,
+            qNum: num,
+            qDen: den,
+            ansNum: impNum,
+            ansDen: den
+          };
+          activeBoxId = 'box-den'; // 가분수: 분모 먼저
+        }
+      }
+
+      renderUI();
+    }
+
+    function renderUI() {
+      const problemEl = document.getElementById('problem-text');
+      const container = document.getElementById('inputs-container');
+      container.innerHTML = '';
+
+      if (currentProblem.type === 'multi') {
+        problemEl.textContent = `${currentProblem.text} = ?`;
+        container.innerHTML = `
+          <div class="input-wrapper">
+            <div class="input-label">정답</div>
+            <div class="square-box ${activeBoxId === 'box-ans' ? 'active' : ''}" id="box-ans" onclick="setActiveBox('box-ans')">
+              ${inputValues.ans}
+            </div>
+          </div>
+        `;
+      } else if (currentProblem.type === 'div') {
+        problemEl.textContent = `${currentProblem.text} = ?`;
+        container.innerHTML = `
+          <div class="input-wrapper">
+            <div class="input-label">몫</div>
+            <div class="square-box ${activeBoxId === 'box-q' ? 'active' : ''}" id="box-q" onclick="setActiveBox('box-q')">
+              ${inputValues.q}
+            </div>
+          </div>
+          <div style="font-size: 1.5rem; font-weight: bold; color: #94a3b8; align-self: flex-end; margin-bottom: 12px;">...</div>
+          <div class="input-wrapper">
+            <div class="input-label">나머지</div>
+            <div class="square-box ${activeBoxId === 'box-r' ? 'active' : ''}" id="box-r" onclick="setActiveBox('box-r')">
+              ${inputValues.r}
+            </div>
+          </div>
+        `;
+      } else if (currentProblem.type === 'frac') {
+        if (currentProblem.subType === 'impToMix') {
+          problemEl.innerHTML = `
+            <div class="frac-display">
+              <div class="frac-part">
+                <span class="frac-num">${currentProblem.qNum}</span>
+                <span class="frac-den">${currentProblem.qDen}</span>
+              </div>
+            </div>
+            <span class="frac-guide">➔ 대분수로</span>
+          `;
+          container.innerHTML = `
+            <div class="frac-input-group">
+              <div class="input-wrapper">
+                <div class="input-label">자연수</div>
+                <div class="square-box small ${activeBoxId === 'box-w' ? 'active' : ''}" id="box-w" onclick="setActiveBox('box-w')">
+                  ${inputValues.w}
+                </div>
+              </div>
+              <div class="frac-input-stack">
+                <div class="square-box small ${activeBoxId === 'box-num' ? 'active' : ''}" id="box-num" onclick="setActiveBox('box-num')" title="분자">
+                  ${inputValues.num}
+                </div>
+                <div class="frac-input-bar"></div>
+                <div class="square-box small ${activeBoxId === 'box-den' ? 'active' : ''}" id="box-den" onclick="setActiveBox('box-den')" title="분모">
+                  ${inputValues.den}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          problemEl.innerHTML = `
+            <div class="frac-display">
+              <span class="frac-whole">${currentProblem.qW}</span>
+              <div class="frac-part">
+                <span class="frac-num">${currentProblem.qNum}</span>
+                <span class="frac-den">${currentProblem.qDen}</span>
+              </div>
+            </div>
+            <span class="frac-guide">➔ 가분수로</span>
+          `;
+          container.innerHTML = `
+            <div class="frac-input-stack">
+              <div class="square-box small ${activeBoxId === 'box-num' ? 'active' : ''}" id="box-num" onclick="setActiveBox('box-num')" title="분자">
+                ${inputValues.num}
+              </div>
+              <div class="frac-input-bar"></div>
+              <div class="square-box small ${activeBoxId === 'box-den' ? 'active' : ''}" id="box-den" onclick="setActiveBox('box-den')" title="분모">
+                ${inputValues.den}
+              </div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function setActiveBox(boxId) {
+      if (isChecking) return;
+      activeBoxId = boxId;
+      document.querySelectorAll('.square-box').forEach(box => box.classList.remove('active'));
+      const el = document.getElementById(boxId);
+      if (el) el.classList.add('active');
+    }
+
+    function pressKey(key) {
+      if (isChecking) return;
+      const keyMap = {
+        'box-ans': 'ans',
+        'box-q': 'q',
+        'box-r': 'r',
+        'box-w': 'w',
+        'box-num': 'num',
+        'box-den': 'den'
+      };
+      const targetKey = keyMap[activeBoxId];
+      if (!targetKey) return;
+
+      if (key === 'delete') {
+        inputValues[targetKey] = inputValues[targetKey].slice(0, -1);
+      } else {
+        if (inputValues[targetKey].length < 4) {
+          inputValues[targetKey] += key;
+        }
+      }
+
+      const el = document.getElementById(activeBoxId);
+      if (el) el.textContent = inputValues[targetKey];
+    }
+
+    function checkAnswer() {
+      if (isChecking) return;
+
+      if (currentProblem.type === 'multi') {
+        if (inputValues.ans.trim() === '') {
+          showNotice('정답을 입력해 주세요!');
+          return;
+        }
+      } else if (currentProblem.type === 'div') {
+        if (inputValues.q.trim() === '' || inputValues.r.trim() === '') {
+          showNotice('몫과 나머지를 모두 입력해 주세요!');
+          return;
+        }
+      } else if (currentProblem.type === 'frac') {
+        if (currentProblem.subType === 'impToMix') {
+          if (inputValues.w.trim() === '' || inputValues.num.trim() === '' || inputValues.den.trim() === '') {
+            showNotice('자연수, 분자, 분모를 모두 입력해 주세요!');
+            return;
+          }
+        } else {
+          if (inputValues.num.trim() === '' || inputValues.den.trim() === '') {
+            showNotice('분자와 분모를 모두 입력해 주세요!');
+            return;
+          }
+        }
+      }
+
+      let isCorrect = false;
+
+      if (currentProblem.type === 'multi') {
+        if (parseInt(inputValues.ans, 10) === currentProblem.ans) isCorrect = true;
+      } else if (currentProblem.type === 'div') {
+        if (parseInt(inputValues.q, 10) === currentProblem.q && parseInt(inputValues.r, 10) === currentProblem.r) isCorrect = true;
+      } else if (currentProblem.type === 'frac') {
+        if (currentProblem.subType === 'impToMix') {
+          if (
+            parseInt(inputValues.w, 10) === currentProblem.ansW &&
+            parseInt(inputValues.num, 10) === currentProblem.ansNum &&
+            parseInt(inputValues.den, 10) === currentProblem.ansDen
+          ) isCorrect = true;
+        } else {
+          if (
+            parseInt(inputValues.num, 10) === currentProblem.ansNum &&
+            parseInt(inputValues.den, 10) === currentProblem.ansDen
+          ) isCorrect = true;
+        }
+      }
+
+      if (isCorrect) {
+        totalSolvedCount++;
+        stageSolvedCount++;
+
+        clearCanvas();
+
+        let stageUp = false;
+
+        if (selectedMode === 'multi' && stageSolvedCount >= MULTI_PASS_THRESHOLD) {
+          selectedMode = 'div';
+          stageSolvedCount = 0;
+          stageUp = true;
+          showStageModal('🎉 곱셈 단계 통과!', `곱셈 ${MULTI_PASS_THRESHOLD}문제를 모두 풀었습니다!\n다음 '나눗셈' 단계로 이동합니다.`);
+        } else if (selectedMode === 'div' && stageSolvedCount >= DIV_PASS_THRESHOLD) {
+          selectedMode = 'frac';
+          stageSolvedCount = 0;
+          stageUp = true;
+          showStageModal('🎉 나눗셈 단계 통과!', `나눗셈 ${DIV_PASS_THRESHOLD}문제를 모두 풀었습니다!\n다음 '분수 변환' 단계로 이동합니다.`);
+        } else if (selectedMode === 'frac' && stageSolvedCount >= FRAC_PASS_THRESHOLD) {
+          selectedMode = 'mix';
+          stageSolvedCount = 0;
+          stageUp = true;
+          showStageModal('🎉 분수 변환 단계 통과!', `분수 변환 ${FRAC_PASS_THRESHOLD}문제를 모두 풀었습니다!\n최종 '무한의 문제' 단계에 진입합니다.`);
+        }
+
+        document.getElementById('display-student-info').textContent = `👤 ${studentName} (${getModeText(selectedMode)})`;
+        saveSessionData();
+        updateLocalDisplay();
+        sendDataToFirebase();
+
+        if (!stageUp) {
+          generateProblem();
+        }
+      } else {
+        isChecking = true;
+        wrongCount++;
+        saveSessionData();
+        updateLocalDisplay();
+        sendDataToFirebase();
+
+        const boxes = document.querySelectorAll('.square-box');
+        boxes.forEach(box => box.classList.add('blink-error'));
+
+        setTimeout(() => {
+          inputValues = { ans: '', q: '', r: '', w: '', num: '', den: '' };
+          boxes.forEach(box => {
+            box.classList.remove('blink-error');
+            box.textContent = '';
+          });
+
+          if (currentProblem.type === 'multi') activeBoxId = 'box-ans';
+          else if (currentProblem.type === 'div') activeBoxId = 'box-q';
+          else activeBoxId = currentProblem.subType === 'impToMix' ? 'box-w' : 'box-den';
+
+          setActiveBox(activeBoxId);
+          isChecking = false;
+        }, 600);
+      }
+    }
+  </script>
+</body>
+</html>
